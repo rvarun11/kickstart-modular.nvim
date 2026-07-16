@@ -129,10 +129,38 @@ vim.api.nvim_create_autocmd({ 'FocusGained', 'BufEnter' }, {
   end,
 })
 
+-- Refresh fugitive's ':0G' status tree, but ONLY when git state actually changed.
+-- Every fugitive refresh rebuilds the whole buffer and resets the cursor to the
+-- start of the line (setpos col 1, by design) — so refreshing every tick yanks the
+-- cursor once a second. Gate it on an async `git status` signature per repo: an
+-- idle status buffer is never rebuilt (cursor stays put), and the tree still
+-- updates within ~1s of a real change. First sighting rebuilds once to sync the
+-- buffer (harmless: the cursor is still at the top on open).
+local fugitive_sig = {} -- git_dir -> last `git status` signature
+
+local function refresh_fugitive_on_change()
+  local seen = {}
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    local gitdir = vim.api.nvim_buf_is_loaded(buf) and vim.b[buf].fugitive_type == 'index' and vim.b[buf].git_dir
+    if gitdir and gitdir ~= '' and not seen[gitdir] then
+      seen[gitdir] = true
+      local worktree = vim.fn.FugitiveWorkTree(gitdir)
+      if worktree ~= '' then
+        vim.system({ 'git', '-C', worktree, 'status', '--porcelain', '--branch' }, { text = true }, vim.schedule_wrap(function(res)
+          if res.code ~= 0 or not vim.api.nvim_buf_is_valid(buf) then return end
+          if fugitive_sig[gitdir] ~= res.stdout and safe_to_refresh() then
+            fugitive_sig[gitdir] = res.stdout
+            pcall(vim.fn['fugitive#DidChange'], buf)
+          end
+        end))
+      end
+    end
+  end
+end
+
 -- Background poll for UNFOCUSED split panes (focus/buffer autocmds never fire for
--- them). This is what lets an unfocused nvim pane track edits a tool makes in
--- another tmux pane: checktime reloads changed file buffers, and fugitive#DidChange
--- re-renders any open ':0G' status buffer so its tree stays live (no-op if none).
+-- them). checktime reloads changed file buffers in place every tick (cheap, never
+-- moves the cursor); the fugitive tree is refreshed only on real change (above).
 local reload_timer = assert((vim.uv or vim.loop).new_timer())
 reload_timer:start(
   1000,
@@ -140,7 +168,7 @@ reload_timer:start(
   vim.schedule_wrap(function()
     if not safe_to_refresh() then return end
     vim.cmd 'silent! checktime'
-    pcall(vim.fn['fugitive#DidChange'])
+    refresh_fugitive_on_change()
   end)
 )
 
