@@ -87,6 +87,11 @@ vim.o.scrolloff = 10
 -- See `:help 'confirm'`
 vim.o.confirm = true
 
+-- Load project-local config from .nvim.lua / .nvimrc / .exrc in the current directory.
+-- Each file must be approved once with the trust prompt (or `:trust`) before it runs.
+-- See `:help 'exrc'`
+vim.o.exrc = true
+
 -- NOTE: (varun): Adding this to prevent duplicate errors from showing up.
 -- This won't be needed if the linters are configured properly. Currently happening with python setup only,
 -- haven't tested with others.
