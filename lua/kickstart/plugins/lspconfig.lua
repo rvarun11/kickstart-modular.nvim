@@ -132,14 +132,13 @@ local servers = {
       python = {
         analysis = {
           typeCheckingMode = 'basic',
-          -- autoImportCompletions = true,
           autoSearchPaths = true,
           useLibraryCodeForTypes = true,
           diagnosticMode = 'workspace',
           indexing = true,
           diagnosticSeverityOverrides = {
-            reportUnusedImport = 'none', -- Disables unused import warnings
-            reportUnusedVariable = 'none', -- Disables unused variable warnings
+            reportUnusedImport = 'none',
+            reportUnusedVariable = 'none',
           },
           completeFunctionParens = true,
         },
@@ -151,40 +150,40 @@ local servers = {
       organizeImports = true,
       lint = {
         select = {
-          'E', -- pycodestyle errors
-          'F', -- pyflakes
-          'B', -- flake8-bugbear
-          'C90', -- mccabe
-          'N', -- pep8-naming
-          'UP', -- pyupgrade
-          'S', -- flake8-bandit
-          'PIE', -- flake8-pie
-          'PL', -- pylint
-          'RUF', -- ruff-specific rules
-          'SIM', -- flake8-simplify
-          'COM', -- flake8-commas
-          'DTZ', -- flake8-datetimez
-          'EM', -- flake8-errmsg
-          'ISC', -- flake8-implicit-str-concat
-          'ICN', -- flake8-import-conventions
-          'G', -- flake8-logging-format
-          'INP', -- flake8-no-pep420
-          'T20', -- flake8-print
-          'PYI', -- flake8-pyi
-          'PT', -- flake8-pytest-style
-          'Q', -- flake8-quotes
-          'RSE', -- flake8-raise
-          'RET', -- flake8-return
-          'SLF', -- flake8-self
-          'SLOT', -- flake8-slots
-          'TID', -- flake8-tidy-imports
-          'TCH', -- flake8-type-checking
-          'ARG', -- flake8-unused-arguments
-          'PTH', -- flake8-use-pathlib
-          'ERA', -- eradicate
-          'PD', -- pandas-vet
-          'PERF', -- perflint
-          'ASYNC', -- flake8-async
+          'E',
+          'F',
+          'B',
+          'C90',
+          'N',
+          'UP',
+          'S',
+          'PIE',
+          'PL',
+          'RUF',
+          'SIM',
+          'COM',
+          'DTZ',
+          'EM',
+          'ISC',
+          'ICN',
+          'G',
+          'INP',
+          'T20',
+          'PYI',
+          'PT',
+          'Q',
+          'RSE',
+          'RET',
+          'SLF',
+          'SLOT',
+          'TID',
+          'TCH',
+          'ARG',
+          'PTH',
+          'ERA',
+          'PD',
+          'PERF',
+          'ASYNC',
         },
         ignore = {},
       },
@@ -250,7 +249,7 @@ require('mason-lspconfig').setup {
 -- You can press `g?` for help in this menu.
 local ensure_installed = vim.tbl_keys(servers or {})
 vim.list_extend(ensure_installed, {
-  'prettierd', -- JS/TS/JSX/TSX/CSS/HTML/JSON formatter
+  'prettierd',
 })
 
 require('mason-tool-installer').setup { ensure_installed = ensure_installed }
@@ -260,8 +259,6 @@ for name, server in pairs(servers) do
   vim.lsp.enable(name)
 end
 
--- Haskell LSP via system PATH (e.g. nix shell). Not managed by mason.
--- Provides goto-definition and find-references for .hs files.
 if vim.fn.executable 'haskell-language-server-wrapper' == 1 or vim.fn.executable 'haskell-language-server' == 1 then
   vim.lsp.config('hls', {
     cmd = { 'haskell-language-server-wrapper', '--lsp' },

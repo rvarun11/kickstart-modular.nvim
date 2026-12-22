@@ -15,7 +15,6 @@ vim.g.have_nerd_font = false
 -- NOTE: You can change these options as you wish!
 --  For more options, you can see `:help option-list`
 
--- Indentation settings
 vim.opt.expandtab = true
 vim.opt.tabstop = 4
 vim.opt.shiftwidth = 4
@@ -87,40 +86,21 @@ vim.o.scrolloff = 10
 -- See `:help 'confirm'`
 vim.o.confirm = true
 
--- Load project-local config from .nvim.lua / .nvimrc / .exrc in the current directory.
--- Each file must be approved once with the trust prompt (or `:trust`) before it runs.
--- See `:help 'exrc'`
 vim.o.exrc = true
 
--- NOTE: (varun): Adding this to prevent duplicate errors from showing up.
--- This won't be needed if the linters are configured properly. Currently happening with python setup only,
--- haven't tested with others.
 vim.diagnostic.config {
-  -- This will deduplicate diagnostics with the same message
   duplicates = {
     severity = vim.diagnostic.severity.ERROR,
-    max_displayed = 1, -- Only show one instance of duplicate diagnostics
+    max_displayed = 1,
   },
 }
 
--- Auto-reload files changed on disk
 vim.o.autoread = true
 
 local reload_group = vim.api.nvim_create_augroup('auto-reload', { clear = true })
 
--- Guard against focus steal: the real hazard is running reload work while a
--- floating window (Telescope's prompt is a float, buftype 'prompt') or the
--- cmdline window is focused — that knocks the prompt out of insert mode. A normal
--- file buffer OR fugitive's status buffer (buftype 'nowrite') is safe to run
--- under, so exclude only floats, the cmdline window, and prompt buffers. Excluding
--- 'nowrite' here is what previously stopped ':0G' from refreshing in a bg pane.
-local function safe_to_refresh()
-  return vim.fn.getcmdwintype() == '' -- not in the cmdline window
-    and vim.api.nvim_win_get_config(0).relative == '' -- not a floating window (Telescope, etc.)
-    and vim.bo.buftype ~= 'prompt' -- not a prompt buffer (would lose insert mode)
-end
+local function safe_to_refresh() return vim.fn.getcmdwintype() == '' and vim.api.nvim_win_get_config(0).relative == '' and vim.bo.buftype ~= 'prompt' end
 
--- Interactive path: reload changed files + refresh fugitive on focus/enter/idle.
 vim.api.nvim_create_autocmd({ 'FocusGained', 'BufEnter', 'CursorHold', 'CursorHoldI' }, {
   group = reload_group,
   callback = function()
@@ -134,14 +114,7 @@ vim.api.nvim_create_autocmd({ 'FocusGained', 'BufEnter' }, {
   end,
 })
 
--- Refresh fugitive's ':0G' status tree, but ONLY when git state actually changed.
--- Every fugitive refresh rebuilds the whole buffer and resets the cursor to the
--- start of the line (setpos col 1, by design) — so refreshing every tick yanks the
--- cursor once a second. Gate it on an async `git status` signature per repo: an
--- idle status buffer is never rebuilt (cursor stays put), and the tree still
--- updates within ~1s of a real change. First sighting rebuilds once to sync the
--- buffer (harmless: the cursor is still at the top on open).
-local fugitive_sig = {} -- git_dir -> last `git status` signature
+local fugitive_sig = {}
 
 local function refresh_fugitive_on_change()
   local seen = {}
@@ -163,9 +136,6 @@ local function refresh_fugitive_on_change()
   end
 end
 
--- Background poll for UNFOCUSED split panes (focus/buffer autocmds never fire for
--- them). checktime reloads changed file buffers in place every tick (cheap, never
--- moves the cursor); the fugitive tree is refreshed only on real change (above).
 local reload_timer = assert((vim.uv or vim.loop).new_timer())
 reload_timer:start(
   1000,
