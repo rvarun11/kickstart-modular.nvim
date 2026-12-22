@@ -123,7 +123,14 @@ local servers = {
 
   pyright = {
     before_init = function(_, config)
-      config.settings.python.pythonPath = vim.fn.expand './.devenv/state/venv/bin/python'
+      local root = config.root_dir or vim.fn.getcwd()
+      for _, venv in ipairs { '.devenv/state/venv', '.venv', 'venv' } do
+        local python = vim.fs.joinpath(root, venv, 'bin', 'python')
+        if vim.uv.fs_stat(python) then
+          config.settings.python.pythonPath = python
+          return
+        end
+      end
     end,
     settings = {
       pyright = {
