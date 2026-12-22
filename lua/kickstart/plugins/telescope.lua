@@ -35,17 +35,32 @@ if vim.fn.executable 'make' == 1 then table.insert(telescope_plugins, gh 'nvim-t
 -- NOTE: You can install multiple plugins at once
 vim.pack.add(telescope_plugins)
 
+-- `file_ignore_patterns` are Lua patterns matched anywhere in a path, by every picker that
+-- lists files, the LSP ones included: a result under an ignored path is dropped, so goto
+-- definition into it finds nothing. Each name is matched as a whole directory (at the start
+-- of a path or right after a `/`), and only names no project uses for source belong here:
+-- `build` is a package name in some.
+---@param names string[]
+---@return string[]
+local function ignored_dirs(names)
+  local patterns = {}
+  for _, name in ipairs(names) do
+    local dir = vim.pesc(name) .. '/'
+    vim.list_extend(patterns, { '^' .. dir, '/' .. dir })
+  end
+  return patterns
+end
+
 -- See `:help telescope` and `:help telescope.setup()`
 require('telescope').setup {
   -- You can put your default mappings / updates / etc. in here
   --  All the info you're looking for is in `:help telescope.setup()`
   --
   defaults = {
-    file_ignore_patterns = {
+    file_ignore_patterns = ignored_dirs {
       'node_modules',
       '.direnv',
       '.devenv',
-      'build',
     },
     --   mappings = {
     --     i = { ['<c-enter>'] = 'to_fuzzy_refine' },
